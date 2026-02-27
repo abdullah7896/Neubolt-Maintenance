@@ -36,7 +36,7 @@ export class DefaultComponent implements OnInit {
   alertType: 'success' | 'danger' | null = null;
 
   dropdownOpenComplaintId: string | null = null;
-  actionStatuses = ['In-Progress', 'Requested'];
+  actionStatuses = ['In-Progress', 'Requested', 'Resolved'];
 
   sortConfig: { column: string; direction: 'asc' | 'desc' }[] = [];
 
@@ -48,8 +48,8 @@ export class DefaultComponent implements OnInit {
     this.loading = true;
 
     this.complaintsService.getComplaints().subscribe({
-      next: (res: any) => {
-        this.complaints = Array.isArray(res.maintenance_complaints) ? res.maintenance_complaints : [];
+      next: (res) => {
+        this.complaints = Array.isArray(res.complaints) ? res.complaints : [];
 
         this.updateCounts();
         this.setupPagination();
@@ -67,15 +67,8 @@ export class DefaultComponent implements OnInit {
     this.totalCount = this.complaints.length;
     this.inProgressCount = this.complaints.filter(c => c.status === 'In-Progress').length;
     this.pendingCount = this.complaints.filter(c => c.status === 'Pending').length;
-    this.completedCount = this.complaints.filter(c => c.status === 'Completed').length;
+    this.completedCount = this.complaints.filter(c => c.status === 'Resolved' || c.status === 'Completed').length;
     this.requestedCount = this.complaints.filter(c => c.status === 'Requested').length;
-  }
-
-  getDriverImage(driverImage: string): string {
-    if (!driverImage) return 'https://via.placeholder.com/40';
-    return driverImage.startsWith('http')
-      ? driverImage
-      : `http://203.135.63.46:5000/${driverImage}`;
   }
 
   toggleDropdown(complaint: Complaint) {
@@ -84,8 +77,8 @@ export class DefaultComponent implements OnInit {
   }
 
   updateStatusFromDropdown(complaint: Complaint, newStatus: string) {
-    if (complaint.status === 'Completed') {
-      this.showAlert('Completed complaints cannot be updated.', 'danger');
+    if (complaint.status === 'Resolved' || complaint.status === 'Completed') {
+      this.showAlert('Resolved complaints cannot be updated.', 'danger');
       this.dropdownOpenComplaintId = null;
       return;
     }
@@ -96,14 +89,9 @@ export class DefaultComponent implements OnInit {
   }
 
   saveStatus(complaint: Complaint) {
-    const updatedComplaint: Complaint = {
-      ...complaint,
-      status_change_time: new Date().toISOString()
-    };
-
-    this.complaintsService.updateComplaint(complaint.complaint_id, updatedComplaint).subscribe({
+    this.complaintsService.updateComplaint(complaint.complaint_id, complaint.status).subscribe({
       next: () => {
-        complaint.status_change_time = updatedComplaint.status_change_time;
+        complaint.resolved_time = complaint.status === 'Resolved' ? new Date().toISOString() : complaint.resolved_time;
         this.updateCounts();
         this.showAlert(`Status updated to "${complaint.status}" successfully.`, 'success');
       },

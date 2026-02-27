@@ -3,73 +3,92 @@ import { Injectable } from '@angular/core';
 import { HttpClient, HttpHeaders } from '@angular/common/http';
 import { Observable, tap } from 'rxjs';
 import { environment } from '../../environments/environment';
+
 export interface Complaint {
   complaint_id: string;
   complaint_name: string;
   complaint_register_time: string;
   description: string;
-  driver_cnic: string;
-  driver_image: string;
   driver_name: string;
   driver_number: string;
-  ev_id: string;
+  ev_id: string | null;
   status: string;
-  status_change_time: string | null;
+  type?: string;
+  resolved_time?: string | null;
+  location?: string | null;
+  user_id?: string;
+  dr_id?: string;
+}
+
+export interface AuthResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: string;
+  expires_in: number;
+  user_id: string;
+  user_type: string;
+  success: boolean;
+}
+
+export interface ComplaintsAdminResponse {
+  complaints: Complaint[];
+  summary: {
+    total: number;
+    active: number;
+    resolved: number;
+  };
 }
 
 @Injectable({
   providedIn: 'root'
 })
 export class ComplaintsService {
-  private baseUrl = `${environment.apiUrl}/maintenance`;
-private authUrl = `${environment.apiUrl}/auth`;
+  private readonly baseUrl = environment.apiUrl;
+
   constructor(private http: HttpClient) {}
 
-  // 🔹 LOGIN API
-  login(username: string, password: string): Observable<any> {
+  login(username: string, password: string): Observable<AuthResponse> {
     const body = { username, password };
-    return this.http.post(`${this.authUrl}/login`, body).pipe(
-      tap((response: any) => {
-        // Store token in localStorage after successful login
+    return this.http.post<AuthResponse>(`${this.baseUrl}/login`, body).pipe(
+      tap((response: AuthResponse) => {
         if (response && response.access_token) {
-          localStorage.setItem('accessToken', response.access_token);
-          console.log('✅ Token saved to localStorage');
-        } else {
-          console.error('❌ No access_token found in login response');
+          localStorage.setItem('access_token', response.access_token);
+          localStorage.setItem('refresh_token', response.refresh_token);
         }
       })
     );
   }
 
-  // 🔹 Helper: Get Headers with Bearer Token
   private getAuthHeaders(): HttpHeaders {
-    const token = localStorage.getItem('accessToken');
+    const token = localStorage.getItem('access_token');
     return new HttpHeaders({
       Authorization: `Bearer ${token}`,
       'Content-Type': 'application/json'
     });
   }
 
-  // 🔹 GET Complaints
-  getComplaints(): Observable<Complaint[] | Complaint> {
-    return this.http.get<Complaint[] | Complaint>(
-      `${this.baseUrl}/get-complaints`, // fixed spelling
+  getComplaints(): Observable<ComplaintsAdminResponse> {
+    return this.http.get<ComplaintsAdminResponse>(
+      `${this.baseUrl}/admin/get-complaints`,
       { headers: this.getAuthHeaders() }
     );
   }
 
-  // 🔹 UPDATE Complaint
-  updateComplaint(complaintId: string, complaintData: Complaint): Observable<Complaint> {
-    return this.http.put<Complaint>(
-      `${this.baseUrl}/put-complaints/${complaintId}`,
-      complaintData,
+  updateComplaint(complaintId: string, status: string): Observable<unknown> {
+    const body = {
+      status,
+      resolved_time: status === 'Resolved' ? new Date().toISOString() : null
+    };
+
+    return this.http.put<unknown>(
+      `${this.baseUrl}/complaints/${complaintId}`,
+      body,
       { headers: this.getAuthHeaders() }
     );
   }
 
-  // 🔹 LOGOUT Helper
   logout(): void {
-    localStorage.removeItem('accessToken');
-    console.log('🚪 Logged out and token removed from localStorage');
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
   }
 }

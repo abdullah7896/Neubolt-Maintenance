@@ -24,7 +24,7 @@ export class AuthLoginComponent implements OnInit {
 
   // 🔹 Redirect if already logged in
   ngOnInit(): void {
-    const token = localStorage.getItem('authToken');
+    const token = localStorage.getItem('access_token');
     if (token) {
       this.router.navigate(['/dashboard/default']);
     }
@@ -43,10 +43,7 @@ export class AuthLoginComponent implements OnInit {
     // 🔹 Call API using ComplaintsService
     this.complaintsService.login(this.username, this.password).subscribe({
       next: (response) => {
-        console.log('✅ Login Successful:', response);
-
-        // Adjust according to your backend response key
-        const token = response?.token || response?.access_token;
+        const token = response?.access_token;
 
         if (token) {
           localStorage.setItem('access_token', token);
@@ -58,10 +55,9 @@ export class AuthLoginComponent implements OnInit {
         this.loading = false;
       },
       error: (err) => {
-        console.error('❌ Login Failed:', err);
         this.loading = false;
         this.errorMessage =
-          err.error?.message || 'Invalid username or password.';
+          err.error?.detail || 'Invalid username or password.';
       }
     });
   }

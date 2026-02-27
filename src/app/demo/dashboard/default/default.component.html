@@ -103,9 +103,9 @@
                 <th>Driver</th>
                 <th>EV ID</th>
                 <th>Register Time</th>
-                <th>Cnic No</th>
                 <th>Driver No</th>
-                <th>Status Updated</th>
+                <th>Type</th>
+                <th>Resolved Time</th>
                 <th>Change Status</th>
               </tr>
             </thead>
@@ -119,23 +119,20 @@
                         [style.background-color]="
                           complaint.status === 'Pending' ? '#FFA500' :
                           complaint.status === 'In-Progress' ? '#17a2b8' :
-                          complaint.status === 'Completed' ? '#28a745' :
+                          complaint.status === 'Resolved' || complaint.status === 'Completed' ? '#28a745' :
                           complaint.status === 'Requested' ? '#6f42c1' : '#6c757d'"
                         style="color:white;">
                     {{ complaint.status }}
                   </span>
                 </td>
                 <td>
-                  <img [src]="getDriverImage(complaint.driver_image)"
-                       width="40" height="40"
-                       class="rounded-circle me-2">
                   {{ complaint.driver_name }}
                 </td>
                 <td>{{ complaint.ev_id }}</td>
                 <td>{{ complaint.complaint_register_time | date:'short' }}</td>
-                <td>{{ complaint.driver_cnic }}</td>
                 <td>{{ complaint.driver_number }}</td>
-                <td>{{ complaint.status_change_time | date:'short' }}</td>
+                <td>{{ complaint.type || '-' }}</td>
+                <td>{{ complaint.resolved_time ? (complaint.resolved_time | date:'short') : '-' }}</td>
                 <td>
                   <div class="position-relative">
                     <img src="assets/images/icons.png"
